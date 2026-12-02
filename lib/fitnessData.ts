@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./supabase";
 import { todayLocal } from "./dates";
 import type { SetRow } from "./strongCsv";
+import { readCache, writeCache } from "./offlineCache";
 import { toLifts, toWorkouts, type WSet } from "./fitnessStats";
 
 const COLS = "performed_at,workout_name,duration_min,exercise,set_order,weight,reps,distance,seconds,rpe,notes";
@@ -15,6 +16,7 @@ export function useWorkoutSets() {
   const [sets, setSets] = useState<WSet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
 
   const load = useCallback(async () => {
     const all: WSet[] = [];
@@ -22,7 +24,13 @@ export function useWorkoutSets() {
     for (let from = 0; from < 200000; from += 1000) {
       let { data, error: e } = await supabase.from("workout_sets").select(cols).order("performed_at", { ascending: false }).order("id").range(from, from + 999);
       if (e && /set_type/.test(e.message) && cols === COLS_T) { cols = COLS; ({ data, error: e } = await supabase.from("workout_sets").select(cols).order("performed_at", { ascending: false }).order("id").range(from, from + 999)); }
-      if (e) { setError(friendly(e.message)); setLoading(false); return; }
+      if (e) {
+        const cached = readCache<WSet[]>("sets");
+        if (cached && !/workout_sets/.test(e.message)) { setSets(cached); setOffline(true); setError(null); }
+        else setError(friendly(e.message));
+        setLoading(false);
+        return;
+      }
       const rows = (data ?? []) as unknown as Record<string, unknown>[];
       for (const r of rows) all.push({
         performed_at: String(r.performed_at), workout_name: String(r.workout_name ?? ""), duration_min: r.duration_min == null ? null : Number(r.duration_min),
@@ -33,6 +41,8 @@ export function useWorkoutSets() {
       if (rows.length < 1000) break;
     }
     setError(null);
+    setOffline(false);
+    writeCache("sets", all);
     setSets(all);
     setLoading(false);
   }, []);
@@ -62,5 +72,5 @@ export function useWorkoutSets() {
     if (e) setError(friendly(e.message));
   }
 
-  return { sets, workouts, lifts, loading, error, importRows, deleteAll, reload: async () => { await load(); } };
+  return { sets, workouts, lifts, loading, error, offline, importRows, deleteAll, reload: async () => { await load(); } };
 }

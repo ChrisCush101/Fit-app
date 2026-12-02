@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
+import { clearCaches } from "@/lib/offlineCache";
 import { SessionCtx } from "@/lib/session";
 import Login from "./Login";
 import SetPassword from "./SetPassword";
@@ -60,6 +61,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      if (event === "SIGNED_OUT") clearCaches();
       setSession(s);
     });
     return () => sub.subscription.unsubscribe();

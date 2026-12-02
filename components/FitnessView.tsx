@@ -34,6 +34,7 @@ export default function FitnessView() {
         ))}
       </div>
       {d.error && <p className="msg">Something went wrong: {d.error}</p>}
+      {d.offline && <p className="msg">You are offline. Showing your last saved data; a workout you finish will upload when you are back online.</p>}
       {d.loading && <p className="sub">Loading your workouts…</p>}
 
       {!d.loading && !has && tab !== "import" && tab !== "train" && (
