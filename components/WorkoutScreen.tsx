@@ -1,5 +1,7 @@
 "use client";
 
+import { cancelRestEnd, haptic, isNative, notifyAllowed, ensureNotifyPermission, scheduleRestEnd } from "@/lib/native";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useWorkoutSets } from "@/lib/fitnessData";
@@ -63,10 +65,22 @@ export default function WorkoutScreen({ mode = "live" }: { mode?: "live" | "edit
   useEffect(() => {
     if (draft?.restEnd && now >= draft.restEnd && rang.current !== draft.restEnd) {
       rang.current = draft.restEnd;
-      bell();
+      // If the phone was locked, the notification already rang; only ring in-app when we are right on time.
+      if (now - draft.restEnd < 3000) { bell(); void haptic("success"); }
       setDraft((d) => ({ ...d, restEnd: null }));
     }
   });
+
+  // Keep the lock-screen notification in step with the rest timer (start, +15s, -15s, skip, pause, finish).
+  const restEndMs = draft?.restEnd ?? null;
+  useEffect(() => {
+    if (edit) return;
+    if (restEndMs) void scheduleRestEnd(restEndMs); else void cancelRestEnd();
+  }, [restEndMs, edit]);
+  useEffect(() => () => { void cancelRestEnd(); }, []);
+
+  // Before iOS asks, explain why we want to send a notification.
+  const [askNotify, setAskNotify] = useState(false);
 
   // Been going for 3 hours? Freeze the timer and ask if you're still working out.
   useEffect(() => {
@@ -120,6 +134,10 @@ export default function WorkoutScreen({ mode = "live" }: { mode?: "live" | "edit
     const secs = s.secs || (pv && pv.seconds ? String(pv.seconds) : before?.secs ?? "");
     if ((ex.mode === "time" ? num(secs) : num(reps)) <= 0) { setMsg(ex.mode === "time" ? "Enter the time first." : "Enter the reps first."); return; }
     upSet(ei, si, { weight, reps, secs, done: true, at: Date.now() });
+    void haptic("tap");
+    if (!edit && isNative() && !localStorage.getItem("t4g_notify_asked")) {
+      void notifyAllowed().then((st) => { if (st === "prompt") setAskNotify(true); });
+    }
     if (!edit && (s.kind === "myo" || s.kind === "mini")) {
       // Myo-reps: a few reps after a 15 second breather, up to 5 mini-sets, until you can't get 3.
       const minis = ex.sets.slice(0, si + 1).filter((x) => x.kind === "mini").length;
@@ -377,6 +395,16 @@ calcRef.current = dragCalc;
 
       {msg && <div className="wk-toast">{msg}</div>}
 
+      {askNotify && (
+        <div className="card" style={{ position: "fixed", left: 12, right: 12, bottom: 96, zIndex: 50 }}>
+          <b>Get a ring when rest is over?</b>
+          <p className="row-sub">Time4Gains can send one notification with a bell when your rest timer ends, even if your screen is locked. That is all it will notify you about.</p>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="primary" onClick={() => { localStorage.setItem("t4g_notify_asked", "1"); setAskNotify(false); void ensureNotifyPermission().then(() => { if (draft?.restEnd) void scheduleRestEnd(draft.restEnd); }); }}>Turn on</button>
+            <button onClick={() => { localStorage.setItem("t4g_notify_asked", "1"); setAskNotify(false); }}>Not now</button>
+          </div>
+        </div>
+      )}
       {!edit && draft.restEnd && !paused && (
         <div className="wk-rest">
           <div className="wk-rest-bar" style={{ width: `${Math.min(100, (restLeft / Math.max(1, draft.restLen)) * 100)}%` }} />
