@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
 /** First-time visitors create an account with their name, email and a password. Returning users just sign in. */
@@ -58,7 +59,7 @@ export default function Login() {
       <button className="link" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(null); }}>
         {mode === "in" ? "New here? Create your account" : "Already have an account? Sign in"}
       </button>
-      <p className="row-sub" style={{ marginTop: 18 }}>By signing up you agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>
+      <p className="row-sub" style={{ marginTop: 18 }}>By signing up you agree to the <Link href="/terms">terms</Link> and <Link href="/privacy">privacy policy</Link>.</p>
     </main>
   );
 }

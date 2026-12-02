@@ -68,7 +68,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { adopt(session?.user.user_metadata?.fit_prefs); }, [session, adopt]);
 
   // The privacy policy and terms must be readable without signing in.
-  if (path === "/privacy" || path === "/terms") return <>{children}</>;
+  if (["/privacy", "/terms", "/support", "/credits"].some((x) => path === x || path === x + "/")) return <>{children}</>;
 
   if (!ready) return <main><p className="sub">Loading…</p></main>;
 

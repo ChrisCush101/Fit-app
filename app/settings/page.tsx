@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { APP_VERSION } from "@/lib/appInfo";
 import { supabase } from "@/lib/supabase";
 import { fullName, useSession } from "@/lib/session";
 import { downloadMyWorkouts } from "@/lib/exportCsv";
 import { ACCENTS, usePrefs } from "@/components/PrefsProvider";
 
-const FEEDBACK = process.env.NEXT_PUBLIC_FEEDBACK_EMAIL;
 
 export default function SettingsPage() {
   const session = useSession();
@@ -93,19 +94,18 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {FEEDBACK && (
-        <div className="card">
-          <h2>Beta feedback</h2>
-          <p className="row-sub" style={{ marginTop: 0 }}>Found a bug, or want a feature or another import (like Hevy)? Tell us.</p>
-          <a href={`mailto:${FEEDBACK}?subject=${encodeURIComponent("Time4Gains feedback")}`}><button>Send feedback</button></a>
-        </div>
-      )}
-
       {msg && <p className={msg.ok ? "msg ok" : "msg"}>{msg.text}</p>}
 
       <div className="card">
         <button onClick={() => supabase.auth.signOut()}>Sign out</button>
-        <p className="row-sub" style={{ margin: "12px 0 0" }}><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+      </div>
+
+      <div className="card">
+        <h2>About</h2>
+        <p className="row-sub" style={{ marginTop: 0 }}>Time4Gains {APP_VERSION}. Strength estimates and stall alerts are simple math on what you log, not medical advice.</p>
+        <p className="row-sub" style={{ margin: 0 }}>
+          <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> · <Link href="/support">Support</Link> · <Link href="/credits">Credits</Link>
+        </p>
       </div>
     </main>
   );
