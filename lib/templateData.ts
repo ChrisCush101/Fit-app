@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import type { Template, TplItem } from "./liveWorkout";
 
-const friendly = (m: string) => (/workout_templates/.test(m) ? "The database isn't set up yet. Run the Fit-app SQL in Supabase, then try again." : m);
+const friendly = (m: string) => (/workout_templates/.test(m) ? "The database isn't set up yet. Run the Time4Gains SQL in Supabase, then try again." : m);
 
 export function useTemplates() {
   const [templates, setTemplates] = useState<Template[]>([]);

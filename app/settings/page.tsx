@@ -97,7 +97,7 @@ export default function SettingsPage() {
         <div className="card">
           <h2>Beta feedback</h2>
           <p className="row-sub" style={{ marginTop: 0 }}>Found a bug, or want a feature or another import (like Hevy)? Tell us.</p>
-          <a href={`mailto:${FEEDBACK}?subject=${encodeURIComponent("Fit-app feedback")}`}><button>Send feedback</button></a>
+          <a href={`mailto:${FEEDBACK}?subject=${encodeURIComponent("Time4Gains feedback")}`}><button>Send feedback</button></a>
         </div>
       )}
 

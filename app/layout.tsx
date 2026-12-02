@@ -4,10 +4,10 @@ import AppShell from "@/components/AppShell";
 import { PrefsProvider } from "@/components/PrefsProvider";
 
 export const metadata: Metadata = {
-  title: "Fit-app",
+  title: "Time4Gains",
   description: "A simple workout log with real progress tracking.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Fit-app", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Time4Gains", statusBarStyle: "black-translucent" },
   icons: { icon: [{ url: "/favicon-32.png", sizes: "32x32", type: "image/png" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }], shortcut: "/favicon.png", apple: "/apple-touch-icon.png" },
 };
 

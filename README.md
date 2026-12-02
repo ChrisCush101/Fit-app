@@ -1,4 +1,4 @@
-# Fit-app
+# Time4Gains
 
 A simple workout log with real progress tracking: a Strong-style workout logger, templates, strength progress per lift, weekly volume, a muscle map, and stall alerts. All the numbers are plain math, with no AI.
 

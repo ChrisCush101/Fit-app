@@ -1,13 +1,13 @@
-export const metadata = { title: "Privacy · Fit-app" };
+export const metadata = { title: "Privacy · Time4Gains" };
 
 export default function Privacy() {
   return (
     <main className="mid" style={{ maxWidth: 680, margin: "0 auto", padding: "32px 16px" }}>
       <h1>Privacy</h1>
-      <p className="sub">Fit-app (private beta) · Last updated November 2026</p>
+      <p className="sub">Time4Gains (private beta) · Last updated November 2026</p>
 
       <h2>What this is</h2>
-      <p>Fit-app is a workout log with progress tracking, run as a small private beta by one person, Chris, for friends and family. It is a test version and may change or stop at any time.</p>
+      <p>Time4Gains is a workout log with progress tracking, run as a small private beta by one person, Chris, for friends and family. It is a test version and may change or stop at any time.</p>
 
       <h2>What the app stores</h2>
       <p>Your name and email, a password (stored scrambled by the sign-in service, never readable), the workouts and workout templates you log or import, and your look settings (theme and color). That is all.</p>

@@ -7,6 +7,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { SessionCtx } from "@/lib/session";
 import Login from "./Login";
+import SetPassword from "./SetPassword";
 import { FitnessIcon, SettingsIcon } from "./Icons";
 import { usePrefs } from "./PrefsProvider";
 
@@ -45,6 +46,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { adopt } = usePrefs();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
     if (!supabaseConfigured) {
@@ -56,7 +58,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       setSession(data.session);
       setReady(true);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      setSession(s);
+    });
     return () => sub.subscription.unsubscribe();
   }, []);
 
@@ -70,7 +75,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (!supabaseConfigured) {
     return (
       <main>
-        <h1>Fit-app</h1>
+        <h1>Time4Gains</h1>
         <div className="card">
           <p>
             The app is running, but it can&apos;t find its database settings yet. Add
@@ -84,6 +89,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   if (!session) return <Login />;
+
+  // Arrived from a reset-password email: ask for a new password before anything else.
+  if (recovering) return <SetPassword onDone={() => setRecovering(false)} />;
 
   return (
     <SessionCtx.Provider value={session}>

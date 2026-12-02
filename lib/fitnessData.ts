@@ -9,7 +9,7 @@ import { toLifts, toWorkouts, type WSet } from "./fitnessStats";
 const COLS = "performed_at,workout_name,duration_min,exercise,set_order,weight,reps,distance,seconds,rpe,notes";
 const COLS_T = COLS + ",set_type";
 const friendly = (m: string) =>
-  /workout_sets/.test(m) ? "The database isn't set up yet. Run the Fit-app SQL in Supabase, then try again." : m;
+  /workout_sets/.test(m) ? "The database isn't set up yet. Run the Time4Gains SQL in Supabase, then try again." : m;
 
 export function useWorkoutSets() {
   const [sets, setSets] = useState<WSet[]>([]);

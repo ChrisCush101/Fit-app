@@ -137,7 +137,7 @@ export const pendingCount = () => readPending().length;
 async function upload(rows: SetRow[]): Promise<string | null> {
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await supabase.from("workout_sets").upsert(rows.slice(i, i + 500), { onConflict: "user_id,performed_at,exercise,set_order,weight,reps", ignoreDuplicates: true });
-    if (error) return /set_type/.test(error.message) ? "The database isn't set up yet. Run the Fit-app SQL in Supabase first." : error.message;
+    if (error) return /set_type/.test(error.message) ? "The database isn't set up yet. Run the Time4Gains SQL in Supabase first." : error.message;
   }
   return null;
 }

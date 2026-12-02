@@ -1,6 +1,6 @@
 {
-  "name": "Fit-app",
-  "short_name": "Fit-app",
+  "name": "Time4Gains",
+  "short_name": "Time4Gains",
   "description": "A simple workout log with real progress tracking.",
   "start_url": "/fitness",
   "display": "standalone",
