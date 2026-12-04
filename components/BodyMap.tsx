@@ -109,7 +109,7 @@ function Detail({ id, workouts, lifts, start, thisWeek, wk }: { id: MuscleId; wo
   const m = MUSCLES.find((x) => x.id === id)!;
   const hist = muscleHistory(workouts, id, start, 8);
   const last = lastTrained(workouts, id);
-  const top = lifts.filter((l) => muscleOf(l.name) === id && l.pr1rm > 0).sort((a, b) => b.pr1rm - a.pr1rm).slice(0, 3);
+  const top = lifts.filter((l) => muscleOf(l.name) === id && l.pr1rm > 0 && !l.assisted).sort((a, b) => b.pr1rm - a.pr1rm).slice(0, 3);
   const t = tier(wk.sets);
   const avg4 = hist.slice(-5, -1).reduce((s, h) => s + h.sets, 0) / 4;
   const need = Math.ceil(TARGET_SETS - wk.sets);

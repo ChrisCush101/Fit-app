@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useWorkoutSets } from "@/lib/fitnessData";
 import { useTemplates } from "@/lib/templateData";
-import { e1rm, fmtNum } from "@/lib/fitnessStats";
+import { e1rm, fmtNum, isAssisted } from "@/lib/fitnessStats";
 import {
   BUILTIN_EXERCISES, DEFAULT_REST, MAX_DROPS, MYO_MINIS, MYO_REST, dropSuggestion, isHeavyCompound, myoPlan, EDIT_KEY, KIND_LABEL, MODE_LABEL, REST_OPTIONS, activeMs, bell, blankSet, draftStats, fmtClock, limitOf, loadDraft, num,
   prSetIds, prevMap, saveDraft, saveEdited, saveFinished, savedMinutes, summarize, uid, unlockAudio,
@@ -160,7 +160,7 @@ export default function WorkoutScreen({ mode = "live" }: { mode?: "live" | "edit
   const baseFor = (ex: LEx, si: number) => [...ex.sets.slice(0, si)].reverse().find((x) => x.done && num(x.weight) > 0 && num(x.reps) > 0 && x.kind !== "warmup" && x.kind !== "drop" && x.kind !== "mini");
   /** What a drop or myo-rep set would use for weight, worked out from that working set. */
   const suggestFor = (ex: LEx, si: number, kind: SetKind): number | null => {
-    if (ex.mode !== "wr") return null;
+    if (ex.mode !== "wr" || isAssisted(ex.name)) return null;
     const last = [...ex.sets.slice(0, si)].reverse().find((x) => x.done && num(x.weight) > 0 && x.kind !== "warmup");
     if (kind === "drop") { const d = last && dropSuggestion(num(last.weight), num(last.reps)); return d ? d.weight : null; }
     if (kind === "myo") { const b = baseFor(ex, si); const m = b && myoPlan(num(b.weight), num(b.reps)); return m ? m.weight : null; }
@@ -325,7 +325,7 @@ calcRef.current = dragCalc;
                 </div>
               )}
               <div className="wk-grid wk-labels">
-                <span>SET</span><span>PREVIOUS</span>{ex.mode === "wr" && <span>LB</span>}<span style={ex.mode === "wr" ? undefined : { gridColumn: "3 / 5" }}>{ex.mode === "time" ? "SEC" : "REPS"}</span><span />
+                <span>SET</span><span>PREVIOUS</span>{ex.mode === "wr" && <span>{isAssisted(ex.name) ? "ASSIST" : "LB"}</span>}<span style={ex.mode === "wr" ? undefined : { gridColumn: "3 / 5" }}>{ex.mode === "time" ? "SEC" : "REPS"}</span><span />
               </div>
               {ex.sets.map((s, si) => {
                 if (s.kind === "normal") n++;
@@ -338,7 +338,7 @@ calcRef.current = dragCalc;
                     <button className="wk-kind" aria-label={`Set ${si + 1}, ${KIND_LABEL[s.kind]}. Tap to change type`}
                       onClick={() => setKindMenu({ ei, si })}>{KIND_CHAR[s.kind] || n}</button>
                     <button className="wk-prev" onClick={() => pv && upSet(ei, si, { weight: pv.weight ? String(pv.weight) : s.weight, reps: pv.reps ? String(pv.reps) : s.reps, secs: pv.seconds ? String(pv.seconds) : s.secs })}>{pvText}</button>
-                    {ex.mode === "wr" ? <input inputMode="decimal" value={s.weight} placeholder={pv && pv.weight ? String(pv.weight) : ""} onChange={(e) => upSet(ei, si, { weight: e.target.value })} aria-label="Weight in pounds" /> : null}
+                    {ex.mode === "wr" ? <input inputMode="decimal" value={s.weight} placeholder={pv && pv.weight ? String(pv.weight) : ""} onChange={(e) => upSet(ei, si, { weight: e.target.value })} aria-label={isAssisted(ex.name) ? "Assistance in pounds" : "Weight in pounds"} /> : null}
                     {ex.mode === "time"
                       ? <input style={{ gridColumn: "3 / 5" }} inputMode="numeric" value={s.secs} placeholder={pv && pv.seconds ? String(pv.seconds) : ""} onChange={(e) => upSet(ei, si, { secs: e.target.value })} aria-label="Seconds" />
                       : <input style={ex.mode === "wr" ? undefined : { gridColumn: "3 / 5" }} inputMode="numeric" value={s.reps} placeholder={pv && pv.reps ? String(pv.reps) : ""} onChange={(e) => upSet(ei, si, { reps: e.target.value })} aria-label="Reps" />}

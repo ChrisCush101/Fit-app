@@ -37,7 +37,7 @@ export default function WorkoutSummary({ s, status, onDone }: { s: Summary; stat
       {s.prs.length > 0 && (
         <div className="card" style={{ marginBottom: 12, border: "1px solid var(--accent)" }}>
           <div className="kicker">Personal records</div>
-          {s.prs.map((p) => <div key={p.exercise} className="row spread"><span>{p.exercise}</span><span className="row-sub">est. max {p.e1rm} lb</span></div>)}
+          {s.prs.map((p) => <div key={p.exercise} className="row spread"><span>{p.exercise}</span><span className="row-sub">{p.assist != null ? `${p.assist} lb assist (less help)` : `est. max ${p.e1rm} lb`}</span></div>)}
         </div>
       )}
 

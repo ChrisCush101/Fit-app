@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { centerTab, useSegScroll } from "@/lib/useSegScroll";
 import { todayLocal } from "@/lib/dates";
 import { useWorkoutSets } from "@/lib/fitnessData";
-import { GROUP_ORDER, e1rm, fmtNum, fmtW, toWeeks, type Lift, type Workout } from "@/lib/fitnessStats";
+import { GROUP_ORDER, fmtNum, fmtW, liftBest, strengthScore, toWeeks, type Lift, type Workout } from "@/lib/fitnessStats";
 import { parseStrong, type ParseResult } from "@/lib/strongCsv";
 import { BarChart, LineChart } from "./FitnessCharts";
 import TrainTab from "./TrainTab";
@@ -115,7 +115,7 @@ function Attention({ lifts, onLift }: { lifts: Lift[]; onLift: (n: string) => vo
               <div key={l.name} className="row spread" style={{ gap: 8, padding: "6px 0" }}>
                 <div className="grow">
                   <button className="link" onClick={() => onLift(l.name)} style={{ textAlign: "left" }}>{l.name}</button>
-                  <div className="row-sub">No new estimated max in {l.sinceProgress} sessions ({Math.round(l.daysSinceProgress / 7)} weeks). Best: {fmtW(l.pr1rm)} lb.</div>
+                  <div className="row-sub">{l.assisted ? "No less assistance" : "No new estimated max"} in {l.sinceProgress} sessions ({Math.round(l.daysSinceProgress / 7)} weeks). Best: {liftBest(l)}.</div>
                 </div>
               </div>
             ))}
@@ -130,7 +130,7 @@ function Attention({ lifts, onLift }: { lifts: Lift[]; onLift: (n: string) => vo
           {prs.map((l) => (
             <div key={l.name} className="row spread" style={{ padding: "4px 0" }}>
               <button className="link" onClick={() => onLift(l.name)}>{l.name}</button>
-              <span className="row-sub">{fmtW(l.pr1rm)} lb est. max · {short(l.prDay)}</span>
+              <span className="row-sub">{liftBest(l)} · {short(l.prDay)}</span>
             </div>
           ))}
         </div>
@@ -145,29 +145,29 @@ function Lifts({ lifts, pick, setPick }: { lifts: Lift[]; pick: string | null; s
   const list = lifts.filter((l) => l.name.toLowerCase().includes(q.toLowerCase()));
 
   if (lift) {
-    const pts = lift.sessions.filter((s) => s.best1rm > 0).map((s) => ({ label: short(s.day), y: s.best1rm }));
+    const pts = lift.sessions.filter((s) => (lift.assisted ? s.topWeight : s.best1rm) > 0).map((s) => ({ label: short(s.day), y: lift.assisted ? s.topWeight : s.best1rm }));
     const top = lift.sessions.filter((s) => s.topWeight > 0).map((s) => ({ label: short(s.day), y: s.topWeight }));
     const lastS = lift.sessions[lift.sessions.length - 1];
     const recent = [...lift.sessions].reverse().slice(0, 8);
-    const best = (s: typeof lastS) => s.sets.reduce((b, x) => (e1rm(x.weight, x.reps) > e1rm(b.weight, b.reps) ? x : b), s.sets[0]);
+    const best = (s: typeof lastS) => s.sets.reduce((b, x) => (strengthScore(lift.name, x.weight, x.reps) > strengthScore(lift.name, b.weight, b.reps) ? x : b), s.sets[0]);
     return (
       <>
         <button className="link" onClick={() => setPick(null)}>‹ All lifts</button>
         <h2 style={{ margin: "6px 0" }}>{lift.name} <span className={`fit-pill ${lift.status}`}>{lift.status === "stalled" ? "stalled" : lift.status === "progressing" ? "progressing" : lift.status === "new" ? "new" : "not lately"}</span></h2>
         <div className="fit-grid">
-          <div className="card fit-stat"><div className="kicker">Est. 1-rep max</div><div className="big">{lift.pr1rm ? fmtW(lift.pr1rm) : "–"}</div><div className="row-sub">{short(lift.prDay)}</div></div>
-          <div className="card fit-stat"><div className="kicker">Heaviest set</div><div className="big">{lift.prWeight ? fmtW(lift.prWeight) : "–"}</div><div className="row-sub">lb</div></div>
+          <div className="card fit-stat"><div className="kicker">{lift.assisted ? "Least assistance" : "Est. 1-rep max"}</div><div className="big">{lift.assisted ? (lift.prWeight ? fmtW(lift.prWeight) : "–") : lift.pr1rm ? fmtW(lift.pr1rm) : "–"}</div><div className="row-sub">{short(lift.prDay)}</div></div>
+          <div className="card fit-stat"><div className="kicker">{lift.assisted ? "First time" : "Heaviest set"}</div><div className="big">{lift.assisted ? (lift.sessions[0].topWeight ? fmtW(lift.sessions[0].topWeight) : "–") : lift.prWeight ? fmtW(lift.prWeight) : "–"}</div><div className="row-sub">lb</div></div>
           <div className="card fit-stat"><div className="kicker">Sessions</div><div className="big">{lift.sessions.length}</div><div className="row-sub">last {short(lift.lastDay)}</div></div>
           <div className="card fit-stat"><div className="kicker">Last time</div><div className="big" style={{ fontSize: 18 }}>{setText(best(lastS))}</div><div className="row-sub">best set</div></div>
         </div>
-        {pts.length > 1 && <div className="card"><div className="kicker" style={{ marginBottom: 6 }}>Estimated 1-rep max (lb)</div><LineChart points={pts} unit=" lb" /></div>}
-        {top.length > 1 && <div className="card"><div className="kicker" style={{ marginBottom: 6 }}>Heaviest set each session (lb)</div><LineChart points={top} unit=" lb" /></div>}
-        {lift.status === "stalled" && <div className="card"><p style={{ margin: 0 }}>No new estimated max in {lift.sinceProgress} sessions. Try adding a rep to every set before adding weight, a lighter week, or a variation for a few weeks.</p></div>}
+        {pts.length > 1 && <div className="card"><div className="kicker" style={{ marginBottom: 6 }}>{lift.assisted ? "Assistance each session (lb): lower is better" : "Estimated 1-rep max (lb)"}</div><LineChart points={pts} unit=" lb" /></div>}
+        {!lift.assisted && top.length > 1 && <div className="card"><div className="kicker" style={{ marginBottom: 6 }}>Heaviest set each session (lb)</div><LineChart points={top} unit=" lb" /></div>}
+        {lift.status === "stalled" && <div className="card"><p style={{ margin: 0 }}>{lift.assisted ? "No less assistance" : "No new estimated max"} in {lift.sinceProgress} sessions. Try {lift.assisted ? "adding a rep to every set before lowering the assistance," : "adding a rep to every set before adding weight,"} a lighter week, or a variation for a few weeks.</p></div>}
         <div className="card">
           <h2 style={{ marginTop: 0 }}>Recent sessions</h2>
           {recent.map((s) => (
             <div key={s.at} style={{ padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-              <div className="row spread"><strong>{longD(s.day)}</strong><span className="row-sub">{fmtNum(s.volume)} lb volume</span></div>
+              <div className="row spread"><strong>{longD(s.day)}</strong><span className="row-sub">{lift.assisted ? "" : `${fmtNum(s.volume)} lb volume`}</span></div>
               <div className="row-sub">{s.sets.map(setText).join(" · ")}</div>
             </div>
           ))}
@@ -184,7 +184,7 @@ function Lifts({ lifts, pick, setPick }: { lifts: Lift[]; pick: string | null; s
           <div key={l.name} className="item row tap" onClick={() => setPick(l.name)}>
             <div className="grow">
               <div className="row-title">{l.name}</div>
-              <div className="row-sub">{l.sessions.length} sessions · last {short(l.lastDay)}{l.pr1rm ? ` · est. max ${fmtW(l.pr1rm)} lb` : ""}</div>
+              <div className="row-sub">{l.sessions.length} sessions · last {short(l.lastDay)}{l.pr1rm ? ` · ${liftBest(l)}` : ""}</div>
             </div>
             {l.status === "stalled" && <span className="fit-pill stalled">stalled</span>}
             {l.status === "progressing" && <span className="fit-pill progressing">up</span>}

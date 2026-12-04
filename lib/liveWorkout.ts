@@ -1,7 +1,7 @@
 "use client";
 
 import { supabase } from "./supabase";
-import { dayOf, e1rm, groupOf, type Workout } from "./fitnessStats";
+import { dayOf, e1rm, groupOf, isAssisted, strengthScore, type Workout } from "./fitnessStats";
 import type { SetRow } from "./strongCsv";
 
 export type SetKind = "normal" | "warmup" | "drop" | "failure" | "myo" | "mini";
@@ -72,7 +72,7 @@ export function prevMap(workouts: Workout[]): Map<string, Prev> {
     for (const [name, all] of byEx) {
       const main = all.filter((s) => s.set_type !== "drop" && s.set_type !== "mini");
       const sets = main.length ? main : all;
-      const best = Math.max(0, ...sets.map((s) => e1rm(s.weight, s.reps)));
+      const best = Math.max(0, ...sets.map((s) => strengthScore(name, s.weight, s.reps)));
       const cur = m.get(name);
       if (cur) { cur.best1rm = Math.max(cur.best1rm, best); continue; }
       const timed = sets.every((s) => (s.seconds ?? 0) > 0 && s.reps === 0);
@@ -92,7 +92,7 @@ export function prSetIds(d: Draft, prev: Map<string, Prev>): Set<string> {
     let best = p.best1rm, id = "";
     for (const s of e.sets) {
       if (!s.done || s.kind === "warmup") continue;
-      const v = e1rm(num(s.weight), num(s.reps));
+      const v = strengthScore(e.name, num(s.weight), num(s.reps));
       if (v > best) { best = v; id = s.id; }
     }
     if (id) out.add(id);
@@ -105,7 +105,7 @@ export function draftStats(d: Draft, prev: Map<string, Prev>) {
   for (const e of d.exercises) for (const s of e.sets) {
     if (!s.done) continue;
     sets++;
-    if (s.kind !== "warmup") volume += num(s.weight) * num(s.reps);
+    if (s.kind !== "warmup" && !isAssisted(e.name)) volume += num(s.weight) * num(s.reps);
   }
   return { sets, volume, prs: prSetIds(d, prev).size };
 }
@@ -194,7 +194,7 @@ export function bell() {
 // ----- Exercise library -----
 export const BUILTIN_EXERCISES = [
   "Bench Press (Barbell)", "Incline Bench Press (Barbell)", "Decline Bench Press (Barbell)", "Bench Press (Dumbbell)", "Incline Bench Press (Dumbbell)", "Chest Press (Machine)", "Chest Fly (Dumbbell)", "Chest Fly (Cable)", "Pec Deck (Machine)", "Push Up", "Dip", "Chest Dip",
-  "Deadlift (Barbell)", "Romanian Deadlift (Barbell)", "Romanian Deadlift (Dumbbell)", "Bent Over Row (Barbell)", "One Arm Row (Dumbbell)", "Seated Row (Cable)", "T Bar Row", "Lat Pulldown (Cable)", "Pull Up", "Chin Up", "Face Pull (Cable)", "Shrug (Barbell)", "Shrug (Dumbbell)", "Back Extension",
+  "Deadlift (Barbell)", "Romanian Deadlift (Barbell)", "Romanian Deadlift (Dumbbell)", "Bent Over Row (Barbell)", "One Arm Row (Dumbbell)", "Seated Row (Cable)", "T Bar Row", "Lat Pulldown (Cable)", "Pull Up", "Chin Up", "Assisted Pull Up (Machine)", "Assisted Chin Up (Machine)", "Assisted Dip (Machine)", "Face Pull (Cable)", "Shrug (Barbell)", "Shrug (Dumbbell)", "Back Extension",
   "Overhead Press (Barbell)", "Overhead Press (Dumbbell)", "Seated Shoulder Press (Dumbbell)", "Shoulder Press (Machine)", "Arnold Press (Dumbbell)", "Lateral Raise (Dumbbell)", "Lateral Raise (Cable)", "Front Raise (Dumbbell)", "Rear Delt Fly (Dumbbell)", "Reverse Fly (Machine)",
   "Bicep Curl (Barbell)", "Bicep Curl (Dumbbell)", "Hammer Curl (Dumbbell)", "Preacher Curl (Barbell)", "Preacher Curl (Dumbbell)", "Incline Curl (Dumbbell)", "Bicep Curl (Cable)",
   "Triceps Pushdown (Cable)", "Triceps Extension (Cable)", "Skullcrusher (Barbell)", "Overhead Triceps Extension (Dumbbell)", "Close Grip Bench Press (Barbell)", "Triceps Dip",
@@ -253,7 +253,7 @@ export async function deleteSaved(at: string): Promise<string | null> {
 
 // ----- The Victory screen -----
 export type Summary = {
-  name: string; day: string; minutes: number; volume: number; sets: number; reps: number; prs: { exercise: string; e1rm: number }[];
+  name: string; day: string; minutes: number; volume: number; sets: number; reps: number; prs: { exercise: string; e1rm: number; assist?: number }[];
   exercises: { name: string; sets: string[]; best: string; pr: boolean }[]; groups: [string, number][]; vsLast: { name: string; pct: number } | null;
 };
 const fw = (v: number) => (Math.round(v * 10) / 10).toString();
@@ -268,14 +268,15 @@ export function summarize(d: Draft, minutes: number, prev: Map<string, Prev>, wo
     if (done.length === 0) continue;
     const txt = (s: LSet) => (e.mode === "time" ? `${num(s.secs)}s` : e.mode === "bw" ? `${num(s.reps)} reps` : `${fw(num(s.weight))} × ${num(s.reps)}`);
     let best = done[0], bv = -1;
-    for (const s of done) { if (s.kind === "warmup") continue; const v = e.mode === "wr" ? e1rm(num(s.weight), num(s.reps)) || num(s.weight) : e.mode === "time" ? num(s.secs) : num(s.reps); if (v > bv) { bv = v; best = s; } }
+    for (const s of done) { if (s.kind === "warmup") continue; const v = e.mode === "wr" ? strengthScore(e.name, num(s.weight), num(s.reps)) || num(s.weight) : e.mode === "time" ? num(s.secs) : num(s.reps); if (v > bv) { bv = v; best = s; } }
     const pr = done.find((s) => prIds.has(s.id));
-    if (pr) prs.push({ exercise: e.name, e1rm: Math.round(e1rm(num(pr.weight), num(pr.reps))) });
+    if (pr) prs.push({ exercise: e.name, e1rm: Math.round(e1rm(num(pr.weight), num(pr.reps))), ...(isAssisted(e.name) ? { assist: num(pr.weight) } : {}) });
     exercises.push({ name: e.name, sets: done.map((s) => `${s.kind === "warmup" ? "W " : s.kind === "drop" ? "D " : s.kind === "failure" ? "F " : s.kind === "myo" ? "M " : s.kind === "mini" ? "m " : ""}${txt(s)}`), best: txt(best), pr: !!pr });
     for (const s of done) {
       sets++;
       if (s.kind === "warmup") continue;
-      volume += num(s.weight) * num(s.reps); reps += num(s.reps);
+      if (!isAssisted(e.name)) volume += num(s.weight) * num(s.reps);
+      reps += num(s.reps);
       if (s.kind === "drop" || s.kind === "mini") continue; // a drop or myo series counts as one hard set
       const g = groupOf(e.name); groups.set(g, (groups.get(g) ?? 0) + 1);
     }
